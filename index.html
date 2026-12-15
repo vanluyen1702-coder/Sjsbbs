@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cre : Van Luyen • Gửi Người Thương — Đèn Trời &amp; Bức Thư</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:ital,wght@0,500;1,500&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      overflow: hidden;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      background: linear-gradient(
+        180deg,
+        #140d36 0%,
+        #2b1254 26%,
+        #681d6b 52%,
+        #b83b6a 72%,
+        #eb7b59 88%,
+        #f7b267 100%
+      );
+      position: relative;
+      user-select: none;
+    }
+
+    /* Nút bật/tắt nhạc nền */
+    .music-btn {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 25;
+      background: rgba(24, 11, 38, 0.58);
+      border: 1px solid rgba(255, 224, 163, 0.65);
+      color: #fff4dc;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: all 0.25s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .music-btn:hover {
+      background: rgba(255, 195, 100, 0.28);
+      transform: translateY(-1px);
+    }
+
+    /* Sao lấp lánh trên bầu trời cao */
+    .stars {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .star {
+      position: absolute;
+      border-radius: 50%;
+      background: #fff7e6;
+      animation: twinkle var(--dur, 3s) ease-in-out infinite alternate;
+    }
+
+    @keyframes twinkle {
+      from { opacity: 0.2; transform: scale(0.8); }
+      to { opacity: 0.95; transform: scale(1.25); }
+    }
+
+    /* Canvas vẽ hạt phát sáng (trái tim, chữ "Thương em", tia sáng) */
+    #particleCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* Tiêu đề đầu trang */
+    .top-title {
+      position: fixed;
+      top: 10%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: clamp(1.7rem, 4vw, 3.1rem);
+      color: rgba(255, 245, 230, 0.92);
+      text-shadow: 0 0 24px rgba(255, 180, 110, 0.55);
+      letter-spacing: 0.03em;
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.8s ease;
+    }
+
+    .top-title.hidden {
+      opacity: 0;
+    }
+
+    /* Khu vực đèn trời bay lên */
+    .lantern-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .lantern {
+      position: absolute;
+      width: var(--w, 34px);
+      height: calc(var(--w, 34px) * 1.28);
+      border-radius: 38% 38% 24% 24% / 45% 45% 22% 22%;
+      background: radial-gradient(
+        circle at 50% 62%,
+        #fff7c2 0%,
+        #ffbe44 45%,
+        #f26419 88%,
+        #9e2a2b 100%
+      );
+      box-shadow:
+        0 0 14px rgba(255, 175, 60, 0.75),
+        0 0 32px rgba(255, 120, 40, 0.35);
+      opacity: var(--op, 0.9);
+      transform: translate(-50%, -50%) scale(var(--sc, 1));
+      transition: transform 0.25s ease, filter 0.25s ease;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    .lantern.lit {
+      transform: translate(-50%, -50%) scale(1.14);
+      filter: brightness(1.25);
+    }
+
+    /* Ngọn lửa bên trong đèn trời */
+    .flame {
+      position: absolute;
+      left: 50%;
+      bottom: -6px;
+      width: 32%;
+      height: 28%;
+      border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
+      background: #fff2b0;
+      box-shadow: 0 0 12px 5px #ffd36b;
+      animation: flick 0.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes flick {
+      0% {
+        transform: translateX(-50%) scale(0.92, 1.05) rotate(-2deg);
+        opacity: 0.85;
+      }
+      100% {
+        transform: translateX(-50%) scale(1.08, 0.95) rotate(2deg);
+        opacity: 1;
+      }
+    }
+
+    /* Đèn chính có nút "Mở thư" */
+    .hero-lantern-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: 24%;
+      transform: translateX(-50%);
+      z-index: 7;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .hero-lantern-wrap.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .hero-lantern {
+      position: relative;
+      width: 64px;
+      height: 82px;
+      border-radius: 38% 38% 24% 24% / 45% 45% 22% 22%;
+      background: radial-gradient(
+        circle at 50% 60%,
+        #fffbe0 0%,
+        #ffc857 45%,
+        #f46036 90%
+      );
+      box-shadow:
+        0 0 25px rgba(255, 195, 80, 0.95),
+        0 0 60px rgba(255, 130, 50, 0.55);
+      cursor: pointer;
+      animation: floatBob 2.6s ease-in-out infinite;
+    }
+
+    .hero-lantern:hover {
+      transform: scale(1.14);
+      filter: brightness(1.25);
+    }
+
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .open-btn {
+      background: rgba(25, 12, 38, 0.58);
+      border: 1px solid rgba(255, 224, 163, 0.65);
+      color: #fff3d6;
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 1rem;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      transition: all 0.25s ease;
+    }
+
+    .open-btn:hover {
+      background: rgba(255, 195, 100, 0.28);
+      transform: scale(1.05);
+    }
+
+    /* Cảnh núi non, mặt hồ phản chiếu & thuyền đôi */
+    .scenery {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .mountains-back {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 18%;
+      height: 18vh;
+      background: #3b184c;
+      clip-path: polygon(
+        0% 100%, 0% 58%, 12% 35%, 24% 64%, 38% 28%,
+        52% 60%, 67% 32%, 81% 56%, 93% 38%, 100% 62%, 100% 100%
+      );
+      opacity: 0.75;
+    }
+
+    .mountains-front {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 16%;
+      height: 12vh;
+      background: #230f33;
+      clip-path: polygon(
+        0% 100%, 0% 65%, 16% 42%, 31% 72%, 47% 45%,
+        63% 70%, 79% 40%, 92% 62%, 100% 48%, 100% 100%
+      );
+    }
+
+    .lake {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 17%;
+      background: linear-gradient(
+        180deg,
+        rgba(78, 25, 86, 0.85) 0%,
+        rgba(24, 10, 42, 0.96) 100%
+      );
+    }
+
+    .boat-couple {
+      position: absolute;
+      left: 50%;
+      bottom: 11.5%;
+      transform: translateX(-50%);
+      width: 96px;
+      height: 46px;
+    }
+
+    /* Hiệu ứng bùng sáng chuyển cảnh mở thư */
+    .flash-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 50% 55%, #fffbe6 0%, #ffd166 45%, transparent 75%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 15;
+      transition: opacity 0.45s ease;
+    }
+
+    .flash-overlay.active {
+      opacity: 0.95;
+    }
+
+    /* Bức thư giấy ấm áp */
+    .letter-modal {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(12, 6, 24, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+
+    .letter-modal.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .letter-paper {
+      width: min(520px, 92vw);
+      padding: clamp(28px, 5vw, 44px) clamp(24px, 5vw, 40px);
+      border-radius: 6px;
+      background: linear-gradient(165deg, #fbf0d9 0%, #f3dfb8 65%, #ead09e 100%);
+      color: #4a2e1b;
+      box-shadow:
+        0 0 45px rgba(255, 200, 105, 0.55),
+        0 24px 60px rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(175, 130, 75, 0.45);
+      text-align: center;
+      transform: scale(0.92) translateY(14px);
+      transition: transform 0.5s ease;
+      position: relative;
+    }
+
+    .letter-modal.open .letter-paper {
+      transform: scale(1) translateY(0);
+    }
+
+    .letter-heading {
+      font-family: 'Alex Brush', cursive;
+      font-size: clamp(2.5rem, 6vw, 3.4rem);
+      color: #6b3416;
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+
+    .letter-body p {
+      font-size: clamp(1.06rem, 2.4vw, 1.24rem);
+      line-height: 1.68;
+      margin-bottom: 14px;
+      color: #4d311d;
+    }
+
+    .letter-sign {
+      margin-top: 18px;
+      font-family: 'Alex Brush', cursive;
+      font-size: clamp(1.9rem, 4.5vw, 2.5rem);
+      color: #783b19;
+    }
+
+    .close-btn {
+      margin-top: 18px;
+      background: transparent;
+      border: 1px solid rgba(107, 52, 22, 0.45);
+      color: #6b3416;
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .close-btn:hover {
+      background: rgba(107, 52, 22, 0.1);
+    }
+  </style>
+</head>
+<body>
+  <button class="music-btn" id="musicBtn" aria-label="Bật hoặc tắt nhạc">
+    <span id="musicIcon">♪</span>
+    <span id="musicText">Bật nhạc</span>
+  </button>
+
+  <div class="stars" id="stars"></div>
+  <canvas id="particleCanvas"></canvas>
+
+  <h1 class="top-title" id="topTitle">Dành Cho Người Thương</h1>
+
+  <div class="lantern-layer" id="lanternLayer"></div>
+
+  <div class="hero-lantern-wrap" id="heroLanternWrap">
+    <div class="hero-lantern" id="heroLantern" title="Nhấn để mở thư">
+      <div class="flame"></div>
+    </div>
+    <button class="open-btn" id="openLetterBtn">Mở thư</button>
+  </div>
+
+  <div class="scenery">
+    <div class="mountains-back"></div>
+    <div class="mountains-front"></div>
+    <div class="lake"></div>
+
+    <!-- Thuyền và hình bóng hai người -->
+    <svg class="boat-couple" viewBox="0 0 120 60" fill="#160922">
+      <circle cx="48" cy="24" r="4.2" />
+      <path d="M43 29 Q48 28 52 33 L50 41 L44 41 Z" />
+      <circle cx="63" cy="23" r="4.5" />
+      <path d="M58 28 Q64 27 68 33 L66 41 L59 41 Z" />
+      <path d="M18 41 Q60 47 102 41 L92 50 Q60 54 28 50 Z" />
+    </svg>
+  </div>
+
+  <div class="flash-overlay" id="flashOverlay"></div>
+
+  <!-- Bức thư -->
+  <div class="letter-modal" id="letterModal">
+    <div class="letter-paper">
+      <div class="letter-heading">Thương em</div>
+      <div class="letter-body">
+        <p>
+          viết lời nhắn vào đây
+        </p>
+        <p>
+          viết đây nx😁
+        </p>
+        <p>đây nx🙂</p>
+      </div>
+      <div class="letter-sign">đây:))))</div>
+      <button class="close-btn" id="closeLetterBtn">Đóng thư</button>
+    </div>
+  </div>
+
+  <script>
+    const starsContainer = document.getElementById('stars');
+    const lanternLayer = document.getElementById('lanternLayer');
+    const topTitle = document.getElementById('topTitle');
+    const heroLanternWrap = document.getElementById('heroLanternWrap');
+    const openLetterBtn = document.getElementById('openLetterBtn');
+    const heroLantern = document.getElementById('heroLantern');
+    const closeLetterBtn = document.getElementById('closeLetterBtn');
+    const letterModal = document.getElementById('letterModal');
+    const flashOverlay = document.getElementById('flashOverlay');
+    const musicBtn = document.getElementById('musicBtn');
+    const musicIcon = document.getElementById('musicIcon');
+    const musicText = document.getElementById('musicText');
+
+    // =========================================================================
+    // NHẠC NỀN DU DƯƠNG (Web Audio API - Đàn dịu nhẹ + nền ấm áp)
+    // Nếu muốn dùng tệp nhạc .mp3 của riêng bạn:
+    // const bgAudio = new Audio('nhac-nen.mp3'); bgAudio.loop = true;
+    // =========================================================================
+    let audioCtx = null;
+    let isMusicPlaying = false;
+    let melodyTimer = null;
+    let noteStep = 0;
+
+    // Giai điệu nhẹ nhàng (C major 7 / F major 7 / A minor 7 / G6 - tần số Hz)
+    const melodyNotes = [
+      523.25, 659.25, 783.99, 987.77, // C5, E5, G5, B5
+      698.46, 880.00, 1046.50, 880.00, // F5, A5, C6, A5
+      440.00, 523.25, 659.25, 783.99, // A4, C5, E5, G5
+      392.00, 493.88, 587.33, 783.99  // G4, B4, D5, G5
+    ];
+
+    function playSoftNote(freq, duration = 1.6, volume = 0.045) {
+      if (!audioCtx || !isMusicPlaying) return;
+      const now = audioCtx.currentTime;
+
+      const osc = audioCtx.createOscillator();
+      const harmonic = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+
+      harmonic.type = 'triangle';
+      harmonic.frequency.setValueAtTime(freq * 2, now);
+
+      const harmonicGain = audioCtx.createGain();
+      harmonicGain.gain.setValueAtTime(0.15, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(volume, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      harmonic.connect(harmonicGain);
+      harmonicGain.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now);
+      harmonic.start(now);
+      osc.stop(now + duration + 0.05);
+      harmonic.stop(now + duration + 0.05);
+    }
+
+    function startMusic() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      if (isMusicPlaying) return;
+
+      isMusicPlaying = true;
+      musicIcon.textContent = '♫';
+      musicText.textContent = 'Đang phát nhạc';
+
+      playSoftNote(melodyNotes[noteStep % melodyNotes.length], 2.0, 0.05);
+      noteStep++;
+
+      melodyTimer = setInterval(() => {
+        if (!isMusicPlaying) return;
+        const freq = melodyNotes[noteStep % melodyNotes.length];
+        playSoftNote(freq, 2.1, 0.045);
+        noteStep++;
+      }, 620);
+    }
+
+    function stopMusic() {
+      isMusicPlaying = false;
+      musicIcon.textContent = '♪';
+      musicText.textContent = 'Bật nhạc';
+      if (melodyTimer) {
+        clearInterval(melodyTimer);
+        melodyTimer = null;
+      }
+    }
+
+    musicBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isMusicPlaying) {
+        stopMusic();
+      } else {
+        startMusic();
+      }
+    });
+
+    // Tự động bật nhạc khi người dùng chạm hoặc nhấp chuột lần đầu
+    document.addEventListener('pointerdown', function autoStartOnce() {
+      if (!audioCtx && !isMusicPlaying) {
+        startMusic();
+      }
+      document.removeEventListener('pointerdown', autoStartOnce);
+    });
+
+    // =========================================================================
+    // CẢNH ĐÈN TRỜI & HẠT PHÁT SÁNG
+    // =========================================================================
+    const canvas = document.getElementById('particleCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // 1. Tạo các ngôi sao
+    for (let i = 0; i < 65; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      const size = Math.random() * 2.2 + 1;
+      s.style.width = `${size}px`;
+      s.style.height = `${size}px`;
+      s.style.left = `${Math.random() * 100}%`;
+      s.style.top = `${Math.random() * 55}%`;
+      s.style.setProperty('--dur', `${(Math.random() * 3 + 2).toFixed(1)}s`);
+      starsContainer.appendChild(s);
+    }
+
+    // 2. Tạo đèn trời bay lên từ khu vực thuyền
+    const floatingLanterns = [];
+    function spawnLantern() {
+      const el = document.createElement('div');
+      el.className = 'lantern';
+
+      const flame = document.createElement('div');
+      flame.className = 'flame';
+      el.appendChild(flame);
+
+      const startX = window.innerWidth * (0.15 + Math.random() * 0.7);
+      const startY = window.innerHeight * (0.76 + Math.random() * 0.1);
+      const scale = 0.45 + Math.random() * 0.65;
+      const speedY = 0.35 + Math.random() * 0.65;
+      const driftX = (Math.random() - 0.5) * 0.45;
+
+      el.style.setProperty('--w', `${Math.round(28 + Math.random() * 18)}px`);
+      el.style.setProperty('--sc', scale.toFixed(2));
+      el.style.setProperty('--op', (0.65 + Math.random() * 0.35).toFixed(2));
+
+      el.addEventListener('pointerenter', () => el.classList.add('lit'));
+      el.addEventListener('pointerleave', () => el.classList.remove('lit'));
+      el.addEventListener('click', (e) => {
+        burstParticles(e.clientX, e.clientY, 22);
+      });
+
+      lanternLayer.appendChild(el);
+      floatingLanterns.push({ el, x: startX, y: startY, speedY, driftX, phase: Math.random() * 6.28 });
+    }
+
+    for (let i = 0; i < 28; i++) {
+      spawnLantern();
+      const item = floatingLanterns[floatingLanterns.length - 1];
+      item.y -= Math.random() * window.innerHeight * 0.55;
+    }
+    setInterval(() => {
+      if (floatingLanterns.length < 75) spawnLantern();
+    }, 450);
+
+    // 3. Hệ thống hạt phát sáng tạo hình trái tim & chữ tiếng Việt
+    const particles = [];
+
+    function burstParticles(x, y, count = 25) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.6 + Math.random() * 2.8;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 1.5 + Math.random() * 2.2,
+          alpha: 1,
+          life: 0,
+          maxLife: 55 + Math.random() * 35,
+          mode: 'burst'
+        });
+      }
+    }
+
+    function sampleHeartPoints(cx, cy, scale, count = 340) {
+      const pts = [];
+      for (let i = 0; i < count; i++) {
+        const t = (i / count) * Math.PI * 2;
+        const hx = 16 * Math.pow(Math.sin(t), 3);
+        const hy = -(
+          13 * Math.cos(t) -
+          5 * Math.cos(2 * t) -
+          2 * Math.cos(3 * t) -
+          Math.cos(4 * t)
+        );
+        const jitter = (Math.random() - 0.5) * 1.4;
+        pts.push({
+          x: cx + hx * scale + jitter * 5,
+          y: cy + hy * scale + jitter * 5
+        });
+      }
+      return pts;
+    }
+
+    function sampleTextPoints(text, cx, cy, fontSize, count = 560) {
+      const off = document.createElement('canvas');
+      off.width = canvas.width;
+      off.height = canvas.height;
+      const octx = off.getContext('2d');
+      octx.clearRect(0, 0, off.width, off.height);
+      octx.font = `italic ${fontSize}px 'Playfair Display', Georgia, serif`;
+      octx.textAlign = 'center';
+      octx.textBaseline = 'middle';
+      octx.fillStyle = '#fff';
+      octx.fillText(text, cx, cy);
+
+      const img = octx.getImageData(0, 0, off.width, off.height).data;
+      const candidates = [];
+      const step = 3;
+      for (let y = 0; y < off.height; y += step) {
+        for (let x = 0; x < off.width; x += step) {
+          const alpha = img[(y * off.width + x) * 4 + 3];
+          if (alpha > 120) {
+            candidates.push({ x, y });
+          }
+        }
+      }
+      if (!candidates.length) return [];
+      const result = [];
+      for (let i = 0; i < count; i++) {
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        result.push({
+          x: pick.x + (Math.random() - 0.5) * 2.4,
+          y: pick.y + (Math.random() - 0.5) * 2.4
+        });
+      }
+      return result;
+    }
+
+    function morphToPoints(points, durationFrames = 150) {
+      particles.length = 0;
+      for (let i = 0; i < points.length; i++) {
+        const startX = window.innerWidth * (0.25 + Math.random() * 0.5);
+        const startY = window.innerHeight * (0.45 + Math.random() * 0.35);
+        particles.push({
+          x: startX,
+          y: startY,
+          tx: points[i].x,
+          ty: points[i].y,
+          vx: 0,
+          vy: 0,
+          size: 1.5 + Math.random() * 2,
+          alpha: 0.95,
+          life: 0,
+          maxLife: durationFrames,
+          mode: 'morph'
+        });
+      }
+    }
+
+    // Ẩn tiêu đề đầu và tạo hình trái tim
+    setTimeout(() => {
+      topTitle.classList.add('hidden');
+      const cx = window.innerWidth * 0.5;
+      const cy = window.innerHeight * 0.36;
+      const sc = Math.min(window.innerWidth, window.innerHeight) * 0.015;
+      morphToPoints(sampleHeartPoints(cx, cy, sc, 340), 170);
+    }, 2200);
+
+    // Chuyển sang chữ tiếng Việt và hiện đèn "Mở thư"
+    setTimeout(() => {
+      const cx = window.innerWidth * 0.5;
+      const cy = window.innerHeight * 0.34;
+      const fontSize = Math.min(96, Math.max(44, window.innerWidth * 0.085));
+      morphToPoints(sampleTextPoints('Thương em', cx, cy, fontSize, 560), 220);
+      heroLanternWrap.classList.add('visible');
+    }, 6200);
+
+    function openLetter() {
+      flashOverlay.classList.add('active');
+      setTimeout(() => {
+        letterModal.classList.add('open');
+        flashOverlay.classList.remove('active');
+      }, 360);
+    }
+
+    function closeLetter() {
+      letterModal.classList.remove('open');
+    }
+
+    openLetterBtn.addEventListener('click', openLetter);
+    heroLantern.addEventListener('click', openLetter);
+    closeLetterBtn.addEventListener('click', closeLetter);
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = floatingLanterns.length - 1; i >= 0; i--) {
+        const l = floatingLanterns[i];
+        l.phase += 0.02;
+        l.y -= l.speedY;
+        l.x += l.driftX + Math.sin(l.phase) * 0.25;
+        l.el.style.left = `${l.x}px`;
+        l.el.style.top = `${l.y}px`;
+
+        if (l.y < -90) {
+          l.el.remove();
+          floatingLanterns.splice(i, 1);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life++;
+
+        if (p.mode === 'morph') {
+          p.x += (p.tx - p.x) * 0.075 + Math.sin(p.life * 0.12 + i) * 0.35;
+          p.y += (p.ty - p.y) * 0.075 + Math.cos(p.life * 0.12 + i) * 0.35;
+          if (p.life > p.maxLife * 0.82) {
+            p.alpha = Math.max(0, 1 - (p.life - p.maxLife * 0.82) / (p.maxLife * 0.18));
+          }
+        } else {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.alpha = Math.max(0, 1 - p.life / p.maxLife);
+        }
+
+        if (p.life >= p.maxLife || p.alpha <= 0.01) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        const flicker = 0.75 + 0.25 * Math.sin(p.life * 0.25 + i);
+        ctx.save();
+        ctx.globalAlpha = p.alpha * flicker;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffe599';
+        ctx.shadowColor = '#ffae34';
+        ctx.shadowBlur = 10;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
